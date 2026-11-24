@@ -8,27 +8,55 @@ import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+import javax.swing.plaf.FontUIResource;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GraphicsConfiguration;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Insets;
+import java.awt.Rectangle;
+import java.awt.Toolkit;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.prefs.Preferences;
 
 final class ChatWindow extends JFrame implements ChatClient.Listener {
     private static final long serialVersionUID = 1L;
     private static final String AUTH_SCREEN = "auth";
     private static final String CHAT_SCREEN = "chat";
+    private static final String SCALE_SETTING = "scalePercent";
+    private static final int MIN_SCALE = 50;
+    private static final int MAX_SCALE = 400;
 
+    private final String host;
     private final int port;
+    private final DisplayScale displayScale;
+    private final Preferences preferences = Preferences.userRoot().node("spbgut/messenger");
+    private final Map<Object, Font> defaultFonts = new HashMap<>();
+    private final int defaultScrollBarWidth = UIManager.getInt("ScrollBar.width");
+    private final JMenu scaleMenu = new JMenu();
+    private final JPanel root = new JPanel(new BorderLayout(0, 12));
     private final CardLayout screens = new CardLayout();
     private final JPanel content = new JPanel(screens);
     private final JLabel status = new JLabel(" ");
@@ -41,6 +69,7 @@ final class ChatWindow extends JFrame implements ChatClient.Listener {
 
     private final DefaultListModel<String> lobbies = new DefaultListModel<>();
     private final JList<String> lobbyList = new JList<>(lobbies);
+    private final JScrollPane lobbyScroll = new JScrollPane(lobbyList);
     private final JButton joinButton = new JButton("Открыть лобби");
     private final JButton logoutButton = new JButton("Выйти из аккаунта");
     private final JLabel roomTitle = new JLabel("Выберите лобби");
@@ -53,22 +82,25 @@ final class ChatWindow extends JFrame implements ChatClient.Listener {
     private boolean waitingForReply;
     private String login;
     private String activeLobby;
+    private double layoutScale = 1;
+    private long currentScalePercent;
 
-    ChatWindow(int port) {
+    ChatWindow(String host, int port, DisplayScale displayScale) {
         super("Мессенджер");
+        this.host = host;
         this.port = port;
+        this.displayScale = displayScale;
         content.add(createAuthPanel(), AUTH_SCREEN);
         content.add(createChatPanel(), CHAT_SCREEN);
 
-        JPanel root = new JPanel(new BorderLayout(0, 12));
-        root.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
         root.add(content, BorderLayout.CENTER);
         root.add(status, BorderLayout.SOUTH);
         setContentPane(root);
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setMinimumSize(new Dimension(570, 360));
-        setSize(720, 480);
+        createScaleMenu();
+        int savedScale = preferences.getInt(SCALE_SETTING, 0);
+        applyScale(savedScale >= MIN_SCALE && savedScale <= MAX_SCALE ? savedScale : 0);
         setLocationByPlatform(true);
         addWindowListener(new WindowAdapter() {
             @Override
@@ -95,7 +127,7 @@ final class ChatWindow extends JFrame implements ChatClient.Listener {
         updateControls();
     }
 
-    private JPanel createAuthPanel() {
+    private JScrollPane createAuthPanel() {
         JLabel loginLabel = new JLabel("Логин");
         loginLabel.setLabelFor(loginField);
         JLabel passwordLabel = new JLabel("Пароль");
@@ -115,16 +147,15 @@ final class ChatWindow extends JFrame implements ChatClient.Listener {
         JPanel form = new JPanel(new BorderLayout(0, 12));
         form.add(fields, BorderLayout.CENTER);
         form.add(buttons, BorderLayout.SOUTH);
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 48));
+        JPanel panel = new JPanel(new GridBagLayout());
         panel.add(form);
-        return panel;
+        JScrollPane scroll = new JScrollPane(panel);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        return scroll;
     }
 
     private JPanel createChatPanel() {
         lobbyList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        JScrollPane lobbyScroll = new JScrollPane(lobbyList);
-        lobbyScroll.setPreferredSize(new Dimension(170, 200));
-
         JPanel roomButtons = new JPanel(new GridLayout(2, 1, 0, 6));
         roomButtons.add(joinButton);
         roomButtons.add(logoutButton);
@@ -154,10 +185,98 @@ final class ChatWindow extends JFrame implements ChatClient.Listener {
         return panel;
     }
 
+    private void createScaleMenu() {
+        var defaults = UIManager.getLookAndFeelDefaults();
+        for (Object key : List.copyOf(defaults.keySet())) {
+            if (key instanceof String name && name.toLowerCase(Locale.ROOT).endsWith("font")
+                    && defaults.get(key) instanceof Font font) {
+                defaultFonts.put(key, font);
+            }
+        }
+
+        JMenuItem system = new JMenuItem("Системный масштаб");
+        system.addActionListener(event -> setScale(0));
+        JMenuItem custom = new JMenuItem("Указать процент…");
+        custom.addActionListener(event -> promptScale());
+        scaleMenu.add(system);
+        scaleMenu.add(custom);
+        JMenuBar bar = new JMenuBar();
+        bar.add(scaleMenu);
+        setJMenuBar(bar);
+    }
+
+    private void promptScale() {
+        String range = "Введите целое число от " + MIN_SCALE + " до " + MAX_SCALE + ".";
+        String input = JOptionPane.showInputDialog(this, "Масштаб интерфейса в процентах. " + range,
+                Long.toString(currentScalePercent));
+        if (input == null) {
+            return;
+        }
+        try {
+            int percent = Integer.parseInt(input.strip());
+            if (percent >= MIN_SCALE && percent <= MAX_SCALE) {
+                setScale(percent);
+                return;
+            }
+        } catch (NumberFormatException ignored) {
+        }
+        JOptionPane.showMessageDialog(this, range, "Масштаб интерфейса", JOptionPane.WARNING_MESSAGE);
+    }
+
+    private void setScale(int percent) {
+        applyScale(percent);
+        preferences.putInt(SCALE_SETTING, percent);
+    }
+
+    private void applyScale(int percent) {
+        GraphicsConfiguration screen = getGraphicsConfiguration();
+        double javaScale = screen.getDefaultTransform().getScaleX();
+        double systemScale = displayScale.systemFactor(javaScale);
+        double targetScale = percent == 0 ? systemScale : percent / 100.0;
+        double factor = targetScale / (javaScale * displayScale.compositorScale());
+        currentScalePercent = Math.round(targetScale * 100);
+        scaleMenu.setText("Масштаб: " + currentScalePercent + "%");
+        scaleMenu.getItem(0).setText("Системный масштаб (" + Math.round(systemScale * 100) + "%)");
+
+        defaultFonts.forEach((key, font) -> UIManager.put(key,
+                new FontUIResource(font.deriveFont((float) (font.getSize2D() * factor)))));
+        UIManager.put("ScrollBar.width", scaled(defaultScrollBarWidth, factor));
+        SwingUtilities.updateComponentTreeUI(this);
+
+        int padding = scaled(16, factor);
+        root.setBorder(BorderFactory.createEmptyBorder(padding, padding, padding, padding));
+        lobbyScroll.setPreferredSize(new Dimension(scaled(170, factor), scaled(200, factor)));
+
+        Rectangle bounds = screen.getBounds();
+        Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(screen);
+        int availableWidth = bounds.width - insets.left - insets.right;
+        int availableHeight = bounds.height - insets.top - insets.bottom;
+        double sizeRatio = factor / layoutScale;
+        int width = getWidth() == 0 ? scaled(720, factor) : scaled(getWidth(), sizeRatio);
+        int height = getHeight() == 0 ? scaled(480, factor) : scaled(getHeight(), sizeRatio);
+        layoutScale = factor;
+        setMinimumSize(new Dimension(Math.min(availableWidth, scaled(570, factor)),
+                Math.min(availableHeight, scaled(360, factor))));
+        if ((getExtendedState() & MAXIMIZED_BOTH) == 0) {
+            setSize(Math.min(availableWidth, width), Math.min(availableHeight, height));
+            if (isShowing()) {
+                int left = bounds.x + insets.left;
+                int top = bounds.y + insets.top;
+                setLocation(Math.max(left, Math.min(getX(), left + availableWidth - getWidth())),
+                        Math.max(top, Math.min(getY(), top + availableHeight - getHeight())));
+            }
+        }
+        revalidate();
+    }
+
+    private static int scaled(int size, double factor) {
+        return Math.max(1, (int) Math.round(size * factor));
+    }
+
     void connect() {
         if (client == null) {
             status.setText("Подключение к серверу…");
-            client = new ChatClient(port, this);
+            client = new ChatClient(host, port, this);
             updateControls();
             client.connect();
         }

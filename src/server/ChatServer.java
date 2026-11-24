@@ -15,7 +15,9 @@ public final class ChatServer {
         try {
             int port = Protocol.parsePort(args);
             ChatState state = new ChatState(System.getenv("CHAT_ALICE_PASSWORD"));
-            InetAddress address = InetAddress.getLoopbackAddress();
+            String configuredAddress = System.getenv("CHAT_BIND_ADDRESS");
+            InetAddress address = configuredAddress == null || configuredAddress.isBlank()
+                    ? InetAddress.getLoopbackAddress() : InetAddress.getByName(configuredAddress.strip());
 
             try (ServerSocket server = new ServerSocket(port, 50, address)) {
                 System.out.printf("Сервер запущен. Адрес %s, порт %d.%n", address.getHostAddress(), port);

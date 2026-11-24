@@ -17,6 +17,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class ChatClient implements AutoCloseable {
+    private final String host;
     private final int port;
     private final Listener listener;
     private final Socket socket = new Socket();
@@ -24,28 +25,37 @@ public final class ChatClient implements AutoCloseable {
     private BufferedWriter writer;
     private boolean closed;
 
-    ChatClient(int port, Listener listener) {
+    ChatClient(String host, int port, Listener listener) {
+        this.host = host;
         this.port = port;
         this.listener = listener;
     }
 
     public static void main(String[] args) {
+        int port;
+        try {
+            port = Protocol.parsePort(args);
+        } catch (IllegalArgumentException error) {
+            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null, error.getMessage(),
+                    "Параметры запуска", JOptionPane.ERROR_MESSAGE));
+            return;
+        }
+
+        String configuredHost = System.getenv("CHAT_SERVER_HOST");
+        String host = configuredHost == null || configuredHost.isBlank()
+                ? InetAddress.getLoopbackAddress().getHostAddress() : configuredHost.strip();
+        DisplayScale displayScale = DisplayScale.detect();
         SwingUtilities.invokeLater(() -> {
-            try {
-                int port = Protocol.parsePort(args);
-                ChatWindow window = new ChatWindow(port);
-                window.setVisible(true);
-                window.connect();
-            } catch (IllegalArgumentException error) {
-                JOptionPane.showMessageDialog(null, error.getMessage(), "Параметры запуска", JOptionPane.ERROR_MESSAGE);
-            }
+            ChatWindow window = new ChatWindow(host, port, displayScale);
+            window.setVisible(true);
+            window.connect();
         });
     }
 
     void connect() {
         submit(() -> {
             try {
-                socket.connect(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 3000);
+                socket.connect(new InetSocketAddress(host, port), 3000);
                 BufferedReader reader = new BufferedReader(
                         new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
                 writer = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8));
@@ -53,7 +63,7 @@ public final class ChatClient implements AutoCloseable {
                 SwingUtilities.invokeLater(() -> listener.onConnected(this));
                 daemon(() -> receive(reader), "chat-reader").start();
             } catch (IOException error) {
-                disconnect("Не удалось подключиться к серверу на порту " + port + ".");
+                disconnect("Не удалось подключиться к " + host + " на порту " + port + ".");
             }
         });
     }
