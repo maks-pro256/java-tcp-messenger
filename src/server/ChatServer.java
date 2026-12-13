@@ -1,16 +1,27 @@
 package server;
 
 import common.Protocol;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 
+/** Точка входа сервера. Каждый сокет обслуживается отдельным потоком. */
 public final class ChatServer {
+    /** Журнал запуска и ошибок привязки сокета. */
+    private static final Logger LOG = LogManager.getLogger();
+
+    /** Исключает создание экземпляров точки входа. */
     private ChatServer() {
     }
 
+    /**
+     * Запускает сервер и создаёт обработчик для каждого принятого соединения.
+     * @param args необязательный порт прослушивания
+     */
     public static void main(String[] args) {
         try {
             int port = Protocol.parsePort(args);
@@ -20,7 +31,7 @@ public final class ChatServer {
                     ? InetAddress.getLoopbackAddress() : InetAddress.getByName(configuredAddress.strip());
 
             try (ServerSocket server = new ServerSocket(port, 50, address)) {
-                System.out.printf("Сервер запущен. Адрес %s, порт %d.%n", address.getHostAddress(), port);
+                LOG.info("Сервер запущен. Адрес {}, порт {}.", address.getHostAddress(), port);
                 while (true) {
                     Socket socket = server.accept();
                     Thread handler = new Thread(new ClientSession(socket, state), "client-" + socket.getPort());
@@ -28,7 +39,7 @@ public final class ChatServer {
                 }
             }
         } catch (IllegalArgumentException | IOException error) {
-            System.err.println("Не удалось запустить сервер: " + error.getMessage());
+            LOG.error("Не удалось запустить сервер: {}", error.getMessage());
             System.exit(1);
         }
     }

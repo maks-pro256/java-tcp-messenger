@@ -1,0 +1,56 @@
+$ ./gradlew clean build javadoc exportJavadoc --offline --console plain
+> Task :clean
+> Task :compileJava
+> Task :processResources
+> Task :classes
+> Task :clientJar
+> Task :serverJar
+> Task :jar SKIPPED
+> Task :assemble
+> Task :javadoc
+> Task :compileTestJava
+> Task :processTestResources NO-SOURCE
+> Task :testClasses
+
+> Task :test
+
+ProtocolTest > acceptsDefaultAndBoundaryPorts() PASSED
+
+ProtocolTest > enforcesFrameLimitInBothDirections() PASSED
+
+ProtocolTest > keepsEmptyFieldsAndDiscardsIncompleteFrame() PASSED
+
+ProtocolTest > rejectsEmbeddedSeparators(String) > [1] a	b PASSED
+
+ProtocolTest > rejectsEmbeddedSeparators(String) > [2] ab PASSED
+
+ProtocolTest > rejectsEmbeddedSeparators(String) > [3] a
+b PASSED
+
+ProtocolTest > rejectsInvalidPort(String) > [1] 0 PASSED
+
+ProtocolTest > rejectsInvalidPort(String) > [2] -1 PASSED
+
+ProtocolTest > rejectsInvalidPort(String) > [3] 65536 PASSED
+
+ProtocolTest > rejectsInvalidPort(String) > [4] abc PASSED
+
+MessengerTest > concurrentLoginHasOneWinner() PASSED
+
+MessengerTest > boundsMessageLength() PASSED
+
+MessengerTest > sharesGeneralButIsolatesPrivate() PASSED
+
+MessengerTest > recoversFromErrorsWithoutReconnecting() PASSED
+
+MessengerTest > concurrentRegistrationHasOneWinner() PASSED
+
+MessengerTest > releasesAccountOnDisconnect() PASSED
+
+> Task :check
+> Task :build
+> Task :exportJavadoc
+
+BUILD SUCCESSFUL in 12s
+9 actionable tasks: 9 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.2.1/userguide/configuration_cache_enabling.html

@@ -1,0 +1,38 @@
+2026-12-13T21:57:40,674 WARN  [Thread-4] ClientSession | Отказ: USER_ONLINE
+2026-12-13T21:57:41,177 INFO  [Thread-5] ClientSession | REGISTERED
+2026-12-13T21:57:41,423 INFO  [Thread-5] ClientSession | JOINED general
+2026-12-13T21:57:41,424 WARN  [Thread-5] ClientSession | Отказ: INVALID_MESSAGE
+2026-12-13T21:57:41,426 WARN  [Thread-5] ClientSession | Отказ: INVALID_MESSAGE
+2026-12-13T21:57:41,430 INFO  [Thread-5] ClientSession | SEND general | адресатов: 1
+2026-12-13T21:57:41,928 INFO  [Thread-7] ClientSession | REGISTERED
+2026-12-13T21:57:42,418 INFO  [Thread-6] ClientSession | JOINED general
+2026-12-13T21:57:42,420 INFO  [Thread-7] ClientSession | JOINED general
+2026-12-13T21:57:42,422 WARN  [Thread-7] ClientSession | Отказ: ACCESS_DENIED
+2026-12-13T21:57:42,423 INFO  [Thread-7] ClientSession | SEND general | адресатов: 2
+2026-12-13T21:57:42,461 INFO  [Thread-6] ClientSession | JOINED private
+2026-12-13T21:57:42,463 INFO  [Thread-6] ClientSession | SEND private | адресатов: 1
+2026-12-13T21:57:42,908 WARN  [Thread-8] ClientSession | Отказ: AUTH_REQUIRED
+2026-12-13T21:57:42,911 WARN  [Thread-8] ClientSession | Отказ: BAD_FORMAT
+2026-12-13T21:57:42,912 WARN  [Thread-8] ClientSession | Отказ: UNKNOWN_COMMAND
+2026-12-13T21:57:42,913 WARN  [Thread-8] ClientSession | Отказ: INVALID_LOGIN
+2026-12-13T21:57:42,915 WARN  [Thread-8] ClientSession | Отказ: INVALID_PASSWORD
+2026-12-13T21:57:43,154 INFO  [Thread-8] ClientSession | REGISTERED
+2026-12-13T21:57:43,155 WARN  [Thread-8] ClientSession | Отказ: LOGIN_TAKEN
+2026-12-13T21:57:43,392 WARN  [Thread-8] ClientSession | Отказ: BAD_CREDENTIALS
+2026-12-13T21:57:43,628 WARN  [Thread-8] ClientSession | Отказ: LOBBY_REQUIRED
+2026-12-13T21:57:44,115 INFO  [Thread-9] ClientSession | REGISTERED
+2026-12-13T21:57:44,125 WARN  [Thread-10] ClientSession | Отказ: LOGIN_TAKEN
+2026-12-13T21:57:44,620 INFO  [Thread-12] ClientSession | REGISTERED
+2026-12-13T21:57:45,097 WARN  [Thread-11] ClientSession | Отказ: USER_ONLINE
+2026-12-13T21:57:47,877 INFO  [main] ChatServer | Сервер запущен. Адрес 127.0.0.1, порт 15322.
+2026-12-13T21:57:55,520 INFO  [main] ChatServer | Сервер запущен. Адрес 127.0.0.1, порт 15321.
+2026-12-13T21:57:58,594 INFO  [client-41002] ClientSession | REGISTERED
+2026-12-13T21:57:58,688 INFO  [client-41014] ClientSession | JOINED general
+2026-12-13T21:57:59,170 WARN  [client-41002] ClientSession | Отказ: LOGIN_TAKEN
+2026-12-13T21:58:00,000 WARN  [client-41002] ClientSession | Отказ: BAD_CREDENTIALS
+2026-12-13T21:58:00,775 INFO  [client-41002] ClientSession | JOINED general
+2026-12-13T21:58:01,415 INFO  [client-41002] ClientSession | SEND general | адресатов: 2
+2026-12-13T21:58:01,937 INFO  [client-41014] ClientSession | SEND general | адресатов: 2
+2026-12-13T21:58:03,019 INFO  [client-41014] ClientSession | JOINED private
+2026-12-13T21:58:03,123 INFO  [client-41014] ClientSession | SEND private | адресатов: 1
+2026-12-13T21:58:03,960 WARN  [client-41002] ClientSession | Отказ: INVALID_MESSAGE

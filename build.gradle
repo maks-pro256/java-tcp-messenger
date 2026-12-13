@@ -1,0 +1,64 @@
+plugins { id 'java' }
+
+repositories { mavenCentral() }
+sourceSets {
+    main.java.srcDirs = ['src']
+    main.resources.srcDirs = ['resources']
+    test.java.srcDirs = ['test']
+}
+def os = System.getProperty('os.name').toLowerCase()
+def platform = os.contains('win') ? 'win' : os.contains('mac') ? 'mac' : 'linux'
+if (System.getProperty('os.arch') == 'aarch64') platform += '-aarch64'
+
+dependencies {
+    for (module in ['base', 'graphics', 'controls']) {
+        implementation("org.openjfx:javafx-${module}:17.0.14:${platform}") { transitive = false }
+    }
+    implementation 'org.apache.logging.log4j:log4j-api:2.24.3'
+    runtimeOnly 'org.apache.logging.log4j:log4j-core:2.24.3'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 16
+}
+test {
+    useJUnitPlatform()
+    testLogging { events 'passed', 'failed', 'skipped' }
+}
+javadoc {
+    options.encoding = 'UTF-8'
+    options.memberLevel = JavadocMemberLevel.PRIVATE
+    options.addBooleanOption('Xdoclint:all', true)
+    options.addBooleanOption('Werror', true)
+    options.noTimestamp = true
+}
+
+check.dependsOn javadoc
+
+tasks.register('exportJavadoc', Sync) {
+    group = 'documentation'
+    description = 'Обновляет HTML-документацию для публикации в Git.'
+    from javadoc
+    into 'docs/javadoc'
+}
+
+jar { enabled = false }
+[server: 'server.ChatServer', client: 'client.ChatClient'].each { role, entry ->
+    def bundle = tasks.register(role + 'Jar', Jar) {
+        archiveFileName = role + '.jar'
+        manifest { attributes 'Main-Class': entry, 'Multi-Release': 'true', 'Enable-Native-Access': 'ALL-UNNAMED' }
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        from(sourceSets.main.output) { include role + '/**', 'common/**', role == 'server' ? 'log4j2.xml' : 'chat.css' }
+        from {
+            configurations.runtimeClasspath.findAll {
+                (role == 'client') == it.name.startsWith('javafx-')
+            }.collect { zipTree(it) }
+        }
+        exclude '**/module-info.class', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/MANIFEST.MF'
+    }
+    assemble.dependsOn bundle
+    jar.dependsOn bundle
+}
